@@ -44,6 +44,8 @@ export function useCreateStockBatch() {
       stockService.createBatch(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["stock"] })
+      queryClient.invalidateQueries({ queryKey: ["products"] })
+      queryClient.invalidateQueries({ queryKey: ["cash-movements"] })
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       notify.success("Entrada registrada com sucesso.")
     },
