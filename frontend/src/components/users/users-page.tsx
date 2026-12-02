@@ -15,6 +15,7 @@ import {
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { TableSkeletonRows } from "@/components/shared/table-skeleton"
 import {
@@ -402,68 +403,72 @@ function CreateDialog({
   }
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>
             Defina os dados e a permissão de acesso.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <FormInput
-            label="Nome"
-            onChange={(value) =>
-              setInput((current) => ({ ...current, name: value }))
-            }
-            placeholder="Nome do usuário"
-            value={input.name}
-          />
-          <FormInput
-            label="Usuário"
-            onChange={(value) =>
-              setInput((current) => ({ ...current, username: value }))
-            }
-            placeholder="Ex.: operador"
-            value={input.username}
-          />
-          <FormInput
-            label="Senha"
-            onChange={(value) =>
-              setInput((current) => ({ ...current, password: value }))
-            }
-            placeholder="Mínimo de 12 caracteres"
-            type="password"
-            value={input.password}
-          />
-          <div className="grid gap-2 text-sm font-medium">
-            Função
-            <Select
-              onValueChange={(value) =>
-                setInput((current) => ({
-                  ...current,
-                  role: value as UserRole,
-                }))
-              }
-              value={input.role}
-            >
-              <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-input/50! px-2.5! py-1! text-sm shadow-none data-[size=default]:h-10! dark:border-border!">
-                <span>
-                  {
-                    {
-                      OPERATOR: "Operador",
-                      MANAGER: "Gerente",
-                      ADMIN: "Administrador",
-                    }[input.role]
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <FormInput
+                label="Nome"
+                onChange={(value) =>
+                  setInput((current) => ({ ...current, name: value }))
+                }
+                placeholder="Nome do usuário"
+                value={input.name}
+              />
+              <FormInput
+                label="Usuário"
+                onChange={(value) =>
+                  setInput((current) => ({ ...current, username: value }))
+                }
+                placeholder="Ex.: operador"
+                value={input.username}
+              />
+              <FormInput
+                label="Senha"
+                onChange={(value) =>
+                  setInput((current) => ({ ...current, password: value }))
+                }
+                placeholder="Mínimo de 12 caracteres"
+                type="password"
+                value={input.password}
+              />
+              <div className="grid gap-2 text-sm font-medium">
+                Função
+                <Select
+                  onValueChange={(value) =>
+                    setInput((current) => ({
+                      ...current,
+                      role: value as UserRole,
+                    }))
                   }
-                </span>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="OPERATOR">Operador</SelectItem>
-                <SelectItem value="MANAGER">Gerente</SelectItem>
-                <SelectItem value="ADMIN">Administrador</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+                  value={input.role}
+                >
+                  <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-input/50! px-2.5! py-1! text-sm shadow-none data-[size=default]:h-10! dark:border-border!">
+                    <span>
+                      {
+                        {
+                          OPERATOR: "Operador",
+                          MANAGER: "Gerente",
+                          ADMIN: "Administrador",
+                        }[input.role]
+                      }
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OPERATOR">Operador</SelectItem>
+                    <SelectItem value="MANAGER">Gerente</SelectItem>
+                    <SelectItem value="ADMIN">Administrador</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
@@ -551,42 +556,46 @@ function EditUserDialog({
   }[role]
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(user)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Editar usuário</DialogTitle>
           <DialogDescription>
             Atualize os dados e a permissão de acesso.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <FormInput
-            label="Nome"
-            onChange={setName}
-            placeholder="Nome do usuário"
-            value={name}
-          />
-          <FormInput
-            label="Usuário"
-            onChange={setUsername}
-            placeholder="Ex.: operador"
-            value={username}
-          />
-          <div className="grid gap-2 text-sm font-medium">
-            Função
-            <Select
-              onValueChange={(value) => setRole(value as UserRole)}
-              value={role}
-            >
-              <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-input/50! px-2.5! py-1! text-sm shadow-none data-[size=default]:h-10! dark:border-border!">
-                <span>{roleLabel}</span>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="OPERATOR">Operador</SelectItem>
-                <SelectItem value="MANAGER">Gerente</SelectItem>
-                <SelectItem value="ADMIN">Administrador</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <FormInput
+                label="Nome"
+                onChange={setName}
+                placeholder="Nome do usuário"
+                value={name}
+              />
+              <FormInput
+                label="Usuário"
+                onChange={setUsername}
+                placeholder="Ex.: operador"
+                value={username}
+              />
+              <div className="grid gap-2 text-sm font-medium">
+                Função
+                <Select
+                  onValueChange={(value) => setRole(value as UserRole)}
+                  value={role}
+                >
+                  <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-input/50! px-2.5! py-1! text-sm shadow-none data-[size=default]:h-10! dark:border-border!">
+                    <span>{roleLabel}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OPERATOR">Operador</SelectItem>
+                    <SelectItem value="MANAGER">Gerente</SelectItem>
+                    <SelectItem value="ADMIN">Administrador</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
@@ -636,23 +645,25 @@ function ResetPasswordDialog({
   }
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(user)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Redefinir senha</DialogTitle>
           <DialogDescription>
-            {user
-              ? `Defina uma nova senha de acesso para ${user.name}.`
-              : ""}
+            {user ? `Defina uma nova senha de acesso para ${user.name}.` : ""}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <FormInput
-            label="Nova senha"
-            onChange={setPassword}
-            placeholder="Mínimo de 12 caracteres"
-            type="password"
-            value={password}
-          />
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <FormInput
+                label="Nova senha"
+                onChange={setPassword}
+                placeholder="Mínimo de 12 caracteres"
+                type="password"
+                value={password}
+              />
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button onClick={onClose} type="button" variant="outline">

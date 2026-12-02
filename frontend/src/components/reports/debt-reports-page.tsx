@@ -1,3 +1,4 @@
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import {
   ChevronLeft,
@@ -387,10 +388,7 @@ function ReceivePaymentDialog({
 
   if (receipt) {
     return (
-      <Dialog
-        onOpenChange={(open) => !open && onClose()}
-        open={Boolean(debt)}
-      >
+      <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(debt)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Pagamento registrado</DialogTitle>
@@ -434,7 +432,7 @@ function ReceivePaymentDialog({
 
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(debt)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Receber pagamento</DialogTitle>
           <DialogDescription>
@@ -444,40 +442,44 @@ function ReceivePaymentDialog({
             mais antigas primeiro.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <label className="grid gap-2 text-sm font-medium">
-            Valor recebido
-            <Input
-              className="h-10 rounded-xl"
-              inputMode="decimal"
-              onChange={(event) =>
-                setAmount(
-                  event.target.value
-                    .replace(/[^0-9,]/g, "")
-                    .replace(/(,.*),/g, "$1")
-                )
-              }
-              value={amount}
-            />
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            Forma de pagamento
-            <Select
-              onValueChange={(value) => setMethod(value as PaymentMethod)}
-              value={method}
-            >
-              <SelectTrigger className="h-10! rounded-xl!">
-                <span>{paymentMethods[method]}</span>
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(paymentMethods).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <label className="grid gap-2 text-sm font-medium">
+                Valor recebido
+                <Input
+                  className="h-10 rounded-xl"
+                  inputMode="decimal"
+                  onChange={(event) =>
+                    setAmount(
+                      event.target.value
+                        .replace(/[^0-9,]/g, "")
+                        .replace(/(,.*),/g, "$1")
+                    )
+                  }
+                  value={amount}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-medium">
+                Forma de pagamento
+                <Select
+                  onValueChange={(value) => setMethod(value as PaymentMethod)}
+                  value={method}
+                >
+                  <SelectTrigger className="h-10! rounded-xl!">
+                    <span>{paymentMethods[method]}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(paymentMethods).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+            </div>
+          </DialogScrollArea>
           {error && (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}

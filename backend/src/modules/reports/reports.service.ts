@@ -48,6 +48,7 @@ export const reportsService = {
             const [
                 paidSales,
                 receivables,
+                receivablePaid,
                 paidExpenses,
                 lowStock,
                 payments,
@@ -68,17 +69,27 @@ export const reportsService = {
                     },
                     _sum: { total: true },
                 }),
+                prisma.payment.aggregate({
+                    where: {
+                        sale: {
+                            status: { in: ["PENDING", "DEBT"] },
+                            ...(metricRange ? { createdAt: metricRange } : {}),
+                        },
+                    },
+                    _sum: { amount: true },
+                }),
                 prisma.expense.aggregate({
                     where: { status: "PAID", ...(metricRange ? { paidAt: metricRange } : {}) },
                     _sum: { value: true },
                 }),
-                prisma.stockBatch.count({
-                    where: {
-                        status: "ACTIVE",
-                        notifyLimit: true,
-                        quantityNotify: { not: null },
-                    },
-                }),
+                prisma.$queryRaw<Array<{ count: number }>>`
+                    SELECT COUNT(*)::int AS "count"
+                    FROM "StockBatch"
+                    WHERE "status" = 'ACTIVE'
+                      AND "notifyLimit" = true
+                      AND "quantityNotify" IS NOT NULL
+                      AND "quantityLeft" <= "quantityNotify"
+                `,
                 prisma.payment.findMany({
                     where: { paidAt: range },
                     select: { amount: true, paidAt: true },
@@ -132,10 +143,12 @@ export const reportsService = {
             }
             return {
                 revenue,
-                receivables: receivables._sum.total ?? new Prisma.Decimal(0),
+                receivables: (receivables._sum.total ?? new Prisma.Decimal(0)).sub(
+                    receivablePaid._sum.amount ?? new Prisma.Decimal(0),
+                ),
                 expenses,
                 profit: revenue.sub(expenses),
-                lowStock,
+                lowStock: lowStock[0]?.count ?? 0,
                 stockReplenishment,
                 cashFlow,
                 cashBalance: cashBalance.balance,

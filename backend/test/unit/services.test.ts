@@ -28,7 +28,7 @@ const prismaMock = {
         delete: mock(),
         count: mock(),
     },
-    payment: { findMany: mock(), create: mock(), deleteMany: mock() },
+    payment: { findMany: mock(), aggregate: mock(), create: mock(), deleteMany: mock() },
     stockBatch: {
         count: mock(),
         create: mock(),
@@ -172,15 +172,16 @@ test("builds dashboard totals", async () => {
     prismaMock.payment.findMany.mockResolvedValue([]);
     prismaMock.expense.findMany.mockResolvedValue([]);
     prismaMock.stockBatch.findMany.mockResolvedValue([]);
-    prismaMock.$queryRaw.mockResolvedValue([{ total: new Prisma.Decimal(40) }]);
-    prismaMock.stockBatch.count.mockResolvedValue(2);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ count: 2 }]);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ total: new Prisma.Decimal(40) }]);
+    prismaMock.payment.aggregate.mockResolvedValue({ _sum: { amount: new Prisma.Decimal(5) } });
     prismaMock.cashMovement.findMany.mockResolvedValue([]);
     prismaMock.cashMovement.aggregate.mockResolvedValueOnce({ _sum: { value: new Prisma.Decimal(200) } });
     prismaMock.cashMovement.aggregate.mockResolvedValueOnce({ _sum: { value: new Prisma.Decimal(80) } });
 
     const result = await reportsService.dashboard();
     expect(result.revenue.toString()).toBe("100");
-    expect(result.receivables.toString()).toBe("20");
+    expect(result.receivables.toString()).toBe("15");
     expect(result.expenses.toString()).toBe("35");
     expect(result.profit.toString()).toBe("65");
     expect(result.lowStock).toBe(2);
@@ -199,8 +200,9 @@ test("dashboard cash flow buckets payments, paid expenses and stock purchases by
     prismaMock.stockBatch.findMany.mockResolvedValue([
         { dateBuy: today, priceBuy: new Prisma.Decimal(2), quantityIn: new Prisma.Decimal(3) },
     ]);
-    prismaMock.$queryRaw.mockResolvedValue([{ total: new Prisma.Decimal(0) }]);
-    prismaMock.stockBatch.count.mockResolvedValue(0);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ count: 0 }]);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ total: new Prisma.Decimal(0) }]);
+    prismaMock.payment.aggregate.mockResolvedValue({ _sum: { amount: new Prisma.Decimal(0) } });
     prismaMock.cashMovement.findMany.mockResolvedValue([]);
     prismaMock.cashMovement.aggregate.mockResolvedValue({ _sum: { value: new Prisma.Decimal(0) } });
 
@@ -216,8 +218,9 @@ test("includes manual cash movements in the cash flow", async () => {
     prismaMock.payment.findMany.mockResolvedValue([]);
     prismaMock.expense.findMany.mockResolvedValue([]);
     prismaMock.stockBatch.findMany.mockResolvedValue([]);
-    prismaMock.$queryRaw.mockResolvedValue([{ total: new Prisma.Decimal(0) }]);
-    prismaMock.stockBatch.count.mockResolvedValue(0);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ count: 0 }]);
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ total: new Prisma.Decimal(0) }]);
+    prismaMock.payment.aggregate.mockResolvedValue({ _sum: { amount: new Prisma.Decimal(0) } });
     const today = new Date();
     prismaMock.cashMovement.findMany.mockResolvedValue([
         { type: "DEPOSIT", value: new Prisma.Decimal(50), createdAt: today },

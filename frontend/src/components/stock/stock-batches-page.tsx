@@ -21,6 +21,7 @@ import {
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { SearchableSelect } from "@/components/shared/searchable-select"
@@ -484,206 +485,210 @@ function EntryDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {editing ? "Editar saída" : "Nova saída"}
-          </DialogTitle>
+          <DialogTitle>{editing ? "Editar saída" : "Nova saída"}</DialogTitle>
           <DialogDescription>
             {editing
               ? "Atualize os dados do lote."
               : "Adicione um lote ao estoque disponível."}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Field label="Produto">
-            <SearchableSelect
-              className={selectClass}
-              items={productOptions}
-              onValueChange={setProductId}
-              placeholder="Selecione o produto"
-              value={productId}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Fornecedor">
-              <SearchableSelect
-                className={selectClass}
-                items={supplierOptions}
-                onValueChange={setSupplierId}
-                placeholder="Selecione"
-                value={supplierId}
-              />
-            </Field>
-            <Field label="Unidade">
-              <Select
-                value={quantityTypeId}
-                onValueChange={(value) => setQuantityTypeId(value ?? "")}
-              >
-                <SelectTrigger className={selectClass}>
-                  <span>
-                    {quantityTypes.data?.data.find(
-                      (item) => item.id === quantityTypeId
-                    )?.name || "Selecione"}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {quantityTypes.data?.data.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Quantidade">
-              <Input
-                className="h-10 rounded-xl"
-                inputMode="decimal"
-                placeholder="0"
-                value={quantityIn}
-                onChange={(event) =>
-                  setQuantityIn(
-                    event.target.value
-                      .replace(/[^0-9,]/g, "")
-                      .replace(/(,.*),/g, "$1")
-                  )
-                }
-              />
-            </Field>
-            <Field
-              label={
-                costMode === "unit" ? "Custo por unidade" : "Valor total pago"
-              }
-            >
-              {costMode === "unit" ? (
-                <>
-                  <Input
-                    className="h-10 rounded-xl"
-                    inputMode="decimal"
-                    placeholder="0,00"
-                    value={priceBuy}
-                    onChange={(event) =>
-                      setPriceBuy(
-                        event.target.value
-                          .replace(/[^0-9,]/g, "")
-                          .replace(/(,.*),/g, "$1")
-                      )
-                    }
-                  />
-                  <button
-                    className="block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                    onClick={toggleCostMode}
-                    type="button"
-                  >
-                    Calcular pelo valor total pago
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Input
-                    className="h-10 rounded-xl"
-                    inputMode="decimal"
-                    placeholder="0,00"
-                    value={totalPaid}
-                    onChange={(event) =>
-                      setTotalPaid(
-                        event.target.value
-                          .replace(/[^0-9,]/g, "")
-                          .replace(/(,.*),/g, "$1")
-                      )
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {priceBuy
-                      ? `≈ R$ ${priceBuy} por unidade`
-                      : "Informe a quantidade e o valor total pago"}{" "}
-                    <button
-                      className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                      onClick={toggleCostMode}
-                      type="button"
-                    >
-                      Informar por unidade
-                    </button>
-                  </p>
-                </>
-              )}
-            </Field>
-            <Field label="Data de compra">
-              <div className="h-10">
-                <Popover modal>
-                  <PopoverTrigger
-                    render={
-                      <Button
-                        className="h-10 w-full justify-start rounded-xl border-[#dce3de] bg-input/50 px-3 text-left font-normal shadow-none hover:bg-input/70 dark:border-border dark:bg-input/50 dark:hover:bg-input/70"
-                        type="button"
-                        variant="outline"
-                      />
-                    }
-                  >
-                    <CalendarDays className="mr-2 size-4 text-muted-foreground" />
-                    {format(
-                      new Date(`${dateBuy}T12:00:00`),
-                      "dd 'de' MMMM 'de' yyyy",
-                      { locale: ptBR }
-                    )}
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-auto p-0">
-                    <Calendar
-                      locale={ptBR}
-                      mode="single"
-                      onSelect={(value) =>
-                        value && setDateBuy(format(value, "yyyy-MM-dd"))
-                      }
-                      selected={new Date(`${dateBuy}T12:00:00`)}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </Field>
-          </div>
-          <div className="rounded-xl border border-[#dce3de] p-4 dark:border-border">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <Label htmlFor="notify-limit">Alertar estoque baixo</Label>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Exibe este lote quando o saldo atingir o limite definido.
-                </p>
-              </div>
-              <Switch
-                checked={notifyLimit}
-                id="notify-limit"
-                onCheckedChange={setNotifyLimit}
-              />
-            </div>
-            {notifyLimit && (
-              <div className="mt-4 max-w-56">
-                <Label htmlFor="quantity-notify">Quantidade mínima</Label>
-                <Input
-                  className="mt-2 h-10 rounded-xl"
-                  id="quantity-notify"
-                  inputMode="decimal"
-                  placeholder="0"
-                  value={quantityNotify}
-                  onChange={(event) =>
-                    setQuantityNotify(
-                      event.target.value
-                        .replace(/[^0-9,]/g, "")
-                        .replace(/(,.*),/g, "$1")
-                    )
-                  }
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <Field label="Produto">
+                <SearchableSelect
+                  className={selectClass}
+                  items={productOptions}
+                  onValueChange={setProductId}
+                  placeholder="Selecione o produto"
+                  value={productId}
                 />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Fornecedor">
+                  <SearchableSelect
+                    className={selectClass}
+                    items={supplierOptions}
+                    onValueChange={setSupplierId}
+                    placeholder="Selecione"
+                    value={supplierId}
+                  />
+                </Field>
+                <Field label="Unidade">
+                  <Select
+                    value={quantityTypeId}
+                    onValueChange={(value) => setQuantityTypeId(value ?? "")}
+                  >
+                    <SelectTrigger className={selectClass}>
+                      <span>
+                        {quantityTypes.data?.data.find(
+                          (item) => item.id === quantityTypeId
+                        )?.name || "Selecione"}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {quantityTypes.data?.data.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Quantidade">
+                  <Input
+                    className="h-10 rounded-xl"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={quantityIn}
+                    onChange={(event) =>
+                      setQuantityIn(
+                        event.target.value
+                          .replace(/[^0-9,]/g, "")
+                          .replace(/(,.*),/g, "$1")
+                      )
+                    }
+                  />
+                </Field>
+                <Field
+                  label={
+                    costMode === "unit"
+                      ? "Custo por unidade"
+                      : "Valor total pago"
+                  }
+                >
+                  {costMode === "unit" ? (
+                    <>
+                      <Input
+                        className="h-10 rounded-xl"
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        value={priceBuy}
+                        onChange={(event) =>
+                          setPriceBuy(
+                            event.target.value
+                              .replace(/[^0-9,]/g, "")
+                              .replace(/(,.*),/g, "$1")
+                          )
+                        }
+                      />
+                      <button
+                        className="block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        onClick={toggleCostMode}
+                        type="button"
+                      >
+                        Calcular pelo valor total pago
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Input
+                        className="h-10 rounded-xl"
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        value={totalPaid}
+                        onChange={(event) =>
+                          setTotalPaid(
+                            event.target.value
+                              .replace(/[^0-9,]/g, "")
+                              .replace(/(,.*),/g, "$1")
+                          )
+                        }
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        {priceBuy
+                          ? `≈ R$ ${priceBuy} por unidade`
+                          : "Informe a quantidade e o valor total pago"}{" "}
+                        <button
+                          className="text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                          onClick={toggleCostMode}
+                          type="button"
+                        >
+                          Informar por unidade
+                        </button>
+                      </p>
+                    </>
+                  )}
+                </Field>
+                <Field label="Data de compra">
+                  <div className="h-10">
+                    <Popover modal>
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            className="h-10 w-full justify-start rounded-xl border-[#dce3de] bg-input/50 px-3 text-left font-normal shadow-none hover:bg-input/70 dark:border-border dark:bg-input/50 dark:hover:bg-input/70"
+                            type="button"
+                            variant="outline"
+                          />
+                        }
+                      >
+                        <CalendarDays className="mr-2 size-4 text-muted-foreground" />
+                        {format(
+                          new Date(`${dateBuy}T12:00:00`),
+                          "dd 'de' MMMM 'de' yyyy",
+                          { locale: ptBR }
+                        )}
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-auto p-0">
+                        <Calendar
+                          locale={ptBR}
+                          mode="single"
+                          onSelect={(value) =>
+                            value && setDateBuy(format(value, "yyyy-MM-dd"))
+                          }
+                          selected={new Date(`${dateBuy}T12:00:00`)}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </Field>
               </div>
-            )}
-          </div>
-          <Field label="Observação">
-            <Textarea
-              className="min-h-20 rounded-xl"
-              placeholder="Opcional"
-              value={obs}
-              onChange={(event) => setObs(event.target.value)}
-            />
-          </Field>
+              <div className="rounded-xl border border-[#dce3de] p-4 dark:border-border">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <Label htmlFor="notify-limit">Alertar estoque baixo</Label>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Exibe este lote quando o saldo atingir o limite definido.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={notifyLimit}
+                    id="notify-limit"
+                    onCheckedChange={setNotifyLimit}
+                  />
+                </div>
+                {notifyLimit && (
+                  <div className="mt-4 max-w-56">
+                    <Label htmlFor="quantity-notify">Quantidade mínima</Label>
+                    <Input
+                      className="mt-2 h-10 rounded-xl"
+                      id="quantity-notify"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={quantityNotify}
+                      onChange={(event) =>
+                        setQuantityNotify(
+                          event.target.value
+                            .replace(/[^0-9,]/g, "")
+                            .replace(/(,.*),/g, "$1")
+                        )
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+              <Field label="Observação">
+                <Textarea
+                  className="min-h-20 rounded-xl"
+                  placeholder="Opcional"
+                  value={obs}
+                  onChange={(event) => setObs(event.target.value)}
+                />
+              </Field>
+            </div>
+          </DialogScrollArea>
           {error && (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
@@ -766,13 +771,7 @@ function DeleteEntryDialog({
   )
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: ReactNode
-  children: ReactNode
-}) {
+function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <Label>{label}</Label>

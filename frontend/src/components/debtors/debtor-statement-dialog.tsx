@@ -1,3 +1,4 @@
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, MessageCircle, Printer } from "lucide-react"
 
@@ -91,7 +92,7 @@ export function DebtorStatementDialog({
       onOpenChange={(open) => !open && onClose()}
       open={Boolean(debtorId)}
     >
-      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {statement.data?.debtor.name ?? "Extrato do devedor"}
@@ -102,40 +103,47 @@ export function DebtorStatementDialog({
               : "Histórico completo de vendas e recebimentos."}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={onlyOpen}
-            id="only-open"
-            onCheckedChange={(checked) => {
-              setOnlyOpen(checked)
-              setSalesPage(1)
-            }}
-            size="sm"
-          />
-          <Label className="text-sm font-normal text-muted-foreground" htmlFor="only-open">
-            Mostrar apenas o que está em aberto
-          </Label>
-        </div>
-        {statement.isLoading && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Carregando histórico...
-          </p>
-        )}
-        {statement.data && (
-          <StatementBody
-            filteredSales={filteredSales}
-            onDateChange={(from, to) => {
-              setSaleDateFrom(from)
-              setSaleDateTo(to)
-              setSalesPage(1)
-            }}
-            onPageChange={setSalesPage}
-            page={salesPage}
-            saleDateFrom={saleDateFrom}
-            saleDateTo={saleDateTo}
-            statement={statement.data}
-          />
-        )}
+        <DialogScrollArea>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={onlyOpen}
+                id="only-open"
+                onCheckedChange={(checked) => {
+                  setOnlyOpen(checked)
+                  setSalesPage(1)
+                }}
+                size="sm"
+              />
+              <Label
+                className="text-sm font-normal text-muted-foreground"
+                htmlFor="only-open"
+              >
+                Mostrar apenas o que está em aberto
+              </Label>
+            </div>
+            {statement.isLoading && (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Carregando histórico...
+              </p>
+            )}
+            {statement.data && (
+              <StatementBody
+                filteredSales={filteredSales}
+                onDateChange={(from, to) => {
+                  setSaleDateFrom(from)
+                  setSaleDateTo(to)
+                  setSalesPage(1)
+                }}
+                onPageChange={setSalesPage}
+                page={salesPage}
+                saleDateFrom={saleDateFrom}
+                saleDateTo={saleDateTo}
+                statement={statement.data}
+              />
+            )}
+          </div>
+        </DialogScrollArea>
         <DialogFooter>
           <Button onClick={onClose} type="button" variant="outline">
             Fechar
@@ -229,12 +237,10 @@ function StatementBody({
         </p>
       ) : (
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium text-muted-foreground">
-              Vendas
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-muted-foreground">Vendas</p>
             <DateRangePicker
-              className="h-9! w-auto sm:w-56"
+              className="h-9! w-auto max-w-full sm:w-auto"
               dateFrom={saleDateFrom}
               dateTo={saleDateTo}
               onChange={onDateChange}
@@ -473,14 +479,20 @@ ${buildStatementReceiptHtml(statement)}
   printWindow.print()
 }
 
-export function buildWhatsappLink(phone: string | null | undefined, text: string) {
+export function buildWhatsappLink(
+  phone: string | null | undefined,
+  text: string
+) {
   const digits = (phone ?? "").replace(/\D/g, "")
   const withDdi = digits.startsWith("55") ? digits : `55${digits}`
   return `https://wa.me/${withDdi}?text=${encodeURIComponent(text)}`
 }
 
 export function whatsappStatementLink(statement: DebtorStatement) {
-  return buildWhatsappLink(statement.debtor.phone, buildWhatsappMessage(statement))
+  return buildWhatsappLink(
+    statement.debtor.phone,
+    buildWhatsappMessage(statement)
+  )
 }
 
 export function saleBlocksOf(sales: DebtorStatementSale[]) {

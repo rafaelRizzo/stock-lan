@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { LoaderCircle } from "lucide-react"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { SearchableSelect } from "@/components/shared/searchable-select"
 import {
@@ -119,7 +120,7 @@ export function AddStockDialog({
   }
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(product)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Adicionar estoque</DialogTitle>
           <DialogDescription>
@@ -130,129 +131,133 @@ export function AddStockDialog({
               : ""}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["REPLENISH", "Reposição (sem custo)"],
-                ["PURCHASE", "Compra (saída no caixa)"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                className={`h-10 rounded-xl border px-3 text-sm font-medium transition-colors ${
-                  mode === value
-                    ? "border-transparent bg-primary text-primary-foreground"
-                    : "border-[#dce3de] bg-input/50 dark:border-border"
-                }`}
-                key={value}
-                onClick={() => setMode(value)}
-                type="button"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <label className="grid gap-2 text-sm font-medium">
-            Quantidade
-            <Input
-              className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              inputMode="decimal"
-              onChange={(event) =>
-                setQuantity(
-                  event.target.value
-                    .replace(/[^0-9,]/g, "")
-                    .replace(/(,.*),/g, "$1")
-                )
-              }
-              placeholder="0"
-              value={quantity}
-            />
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            Unidade
-            <Select
-              onValueChange={(value) => setQuantityTypeId(value ?? "")}
-              value={quantityTypeId}
-            >
-              <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-background! shadow-none dark:border-border!">
-                <span>
-                  {quantityTypes.data?.data.find(
-                    (item) => item.id === quantityTypeId
-                  )?.name || "Selecione"}
-                </span>
-              </SelectTrigger>
-              <SelectContent>
-                {quantityTypes.data?.data.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["REPLENISH", "Reposição (sem custo)"],
+                    ["PURCHASE", "Compra (saída no caixa)"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    className={`h-10 rounded-xl border px-3 text-sm font-medium transition-colors ${
+                      mode === value
+                        ? "border-transparent bg-primary text-primary-foreground"
+                        : "border-[#dce3de] bg-input/50 dark:border-border"
+                    }`}
+                    key={value}
+                    onClick={() => setMode(value)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
                 ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            {purchase ? "Fornecedor" : "Fornecedor (opcional)"}
-            <SearchableSelect
-              className="h-10 w-full rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              items={supplierOptions}
-              onValueChange={setSupplierId}
-              placeholder="Bonificação, produção própria..."
-              value={supplierId}
-            />
-            {!purchase && (
-              <p className="text-xs text-muted-foreground">
-                Informe quando o produto veio de um fornecedor de graça
-                (bonificação). Deixe em branco para produção própria.
-              </p>
-            )}
-          </label>
-          {purchase && (
-            <div className="grid gap-4 sm:grid-cols-2">
+              </div>
               <label className="grid gap-2 text-sm font-medium">
-                Preço de compra (unidade)
+                Quantidade
                 <Input
                   className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
                   inputMode="decimal"
                   onChange={(event) =>
-                    setPriceBuy(
+                    setQuantity(
                       event.target.value
                         .replace(/[^0-9,]/g, "")
                         .replace(/(,.*),/g, "$1")
                     )
                   }
-                  placeholder="0,00"
-                  value={priceBuy}
+                  placeholder="0"
+                  value={quantity}
                 />
               </label>
               <label className="grid gap-2 text-sm font-medium">
-                Data da compra
-                <Input
-                  className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-                  onChange={(event) => setDateBuy(event.target.value)}
-                  type="date"
-                  value={dateBuy}
+                Unidade
+                <Select
+                  onValueChange={(value) => setQuantityTypeId(value ?? "")}
+                  value={quantityTypeId}
+                >
+                  <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-background! shadow-none dark:border-border!">
+                    <span>
+                      {quantityTypes.data?.data.find(
+                        (item) => item.id === quantityTypeId
+                      )?.name || "Selecione"}
+                    </span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {quantityTypes.data?.data.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="grid gap-2 text-sm font-medium">
+                {purchase ? "Fornecedor" : "Fornecedor (opcional)"}
+                <SearchableSelect
+                  className="h-10 w-full rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  items={supplierOptions}
+                  onValueChange={setSupplierId}
+                  placeholder="Bonificação, produção própria..."
+                  value={supplierId}
+                />
+                {!purchase && (
+                  <p className="text-xs text-muted-foreground">
+                    Informe quando o produto veio de um fornecedor de graça
+                    (bonificação). Deixe em branco para produção própria.
+                  </p>
+                )}
+              </label>
+              {purchase && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-2 text-sm font-medium">
+                    Preço de compra (unidade)
+                    <Input
+                      className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                      inputMode="decimal"
+                      onChange={(event) =>
+                        setPriceBuy(
+                          event.target.value
+                            .replace(/[^0-9,]/g, "")
+                            .replace(/(,.*),/g, "$1")
+                        )
+                      }
+                      placeholder="0,00"
+                      value={priceBuy}
+                    />
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Data da compra
+                    <Input
+                      className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                      onChange={(event) => setDateBuy(event.target.value)}
+                      type="date"
+                      value={dateBuy}
+                    />
+                  </label>
+                  {Number.isFinite(totalCost) && totalCost > 0 && (
+                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                      Saída no caixa: R${" "}
+                      {totalCost.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
+              <label className="grid gap-2 text-sm font-medium">
+                Observação
+                <Textarea
+                  className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) => setObs(event.target.value)}
+                  placeholder="Opcional"
+                  value={obs}
                 />
               </label>
-              {Number.isFinite(totalCost) && totalCost > 0 && (
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Saída no caixa: R${" "}
-                  {totalCost.toLocaleString("pt-BR", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              )}
             </div>
-          )}
-          <label className="grid gap-2 text-sm font-medium">
-            Observação
-            <Textarea
-              className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) => setObs(event.target.value)}
-              placeholder="Opcional"
-              value={obs}
-            />
-          </label>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button

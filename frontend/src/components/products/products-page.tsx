@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { PermanentDeleteDialog } from "@/components/shared/permanent-delete-dialog"
 import { TableSkeletonRows } from "@/components/shared/table-skeleton"
@@ -59,7 +60,11 @@ import { AddStockDialog } from "@/components/shared/add-stock-dialog"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { DEFAULT_PAGE_SIZE, PRODUCT_TYPE_LABELS } from "@/lib/constants"
 import { getApiErrorMessage } from "@/lib/http"
-import type { Product, ProductStatus, ProductType } from "@/services/products.service"
+import type {
+  Product,
+  ProductStatus,
+  ProductType,
+} from "@/services/products.service"
 
 const pageSize = DEFAULT_PAGE_SIZE
 const statusLabels = {
@@ -312,14 +317,21 @@ function ProductTypeSelect({
   return (
     <label className="grid gap-2 text-sm font-medium">
       Tipo
-      <Select onValueChange={(next) => onChange(next as ProductType)} value={value}>
+      <Select
+        onValueChange={(next) => onChange(next as ProductType)}
+        value={value}
+      >
         <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-background! shadow-none dark:border-border!">
           <span>{PRODUCT_TYPE_LABELS[value]}</span>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="BOTH">{PRODUCT_TYPE_LABELS.BOTH}</SelectItem>
-          <SelectItem value="FINISHED">{PRODUCT_TYPE_LABELS.FINISHED}</SelectItem>
-          <SelectItem value="RAW_MATERIAL">{PRODUCT_TYPE_LABELS.RAW_MATERIAL}</SelectItem>
+          <SelectItem value="FINISHED">
+            {PRODUCT_TYPE_LABELS.FINISHED}
+          </SelectItem>
+          <SelectItem value="RAW_MATERIAL">
+            {PRODUCT_TYPE_LABELS.RAW_MATERIAL}
+          </SelectItem>
         </SelectContent>
       </Select>
     </label>
@@ -473,7 +485,11 @@ function CreateProductDialog({
   const [initialQuantityTypeId, setInitialQuantityTypeId] = useState("")
   const [error, setError] = useState<string | null>(null)
   const create = useCreateProduct()
-  const quantityTypes = useQuantityTypes({ page: 1, limit: 100, status: "ACTIVE" })
+  const quantityTypes = useQuantityTypes({
+    page: 1,
+    limit: 100,
+    status: "ACTIVE",
+  })
   const isRawMaterial = type === "RAW_MATERIAL"
   useEffect(() => {
     if (!initialQuantityTypeId && quantityTypes.data?.data.length === 1)
@@ -484,7 +500,10 @@ function CreateProductDialog({
     const priceSell = Number(price.replace(",", "."))
     const quantity = Number(initialQuantity.replace(",", "."))
     if (!name.trim()) return setError("Preencha o nome do produto.")
-    if (!isRawMaterial && (!price || !Number.isFinite(priceSell) || priceSell <= 0))
+    if (
+      !isRawMaterial &&
+      (!price || !Number.isFinite(priceSell) || priceSell <= 0)
+    )
       return setError("Informe um preço de venda válido.")
     if (initialQuantity && (!Number.isFinite(quantity) || quantity <= 0))
       return setError("Informe uma quantidade inicial válida.")
@@ -498,7 +517,9 @@ function CreateProductDialog({
         type,
         obs: obs.trim() || undefined,
         initialQuantity: initialQuantity ? quantity : undefined,
-        initialQuantityTypeId: initialQuantity ? initialQuantityTypeId : undefined,
+        initialQuantityTypeId: initialQuantity
+          ? initialQuantityTypeId
+          : undefined,
       })
       setName("")
       setPrice("")
@@ -513,79 +534,85 @@ function CreateProductDialog({
   }
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Novo produto</DialogTitle>
           <DialogDescription>
             Cadastre o produto e o preço de venda padrão.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <ProductInput
-            label="Nome"
-            onChange={setName}
-            placeholder="Nome do produto"
-            value={name}
-          />
-          <ProductTypeSelect onChange={setType} value={type} />
-          {!isRawMaterial && (
-            <ProductInput
-              label="Preço de venda"
-              onChange={setPrice}
-              placeholder="Ex.: 49,90"
-              price
-              value={price}
-            />
-          )}
-          {isRawMaterial && (
-            <p className="text-sm text-muted-foreground">
-              Insumos não têm preço de venda: eles são consumidos na produção
-              de outros produtos.
-            </p>
-          )}
-          <label className="grid gap-2 text-sm font-medium">
-            Observação
-            <Textarea
-              className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) => setObs(event.target.value)}
-              placeholder="Opcional"
-              value={obs}
-            />
-          </label>
-          <div className="grid gap-4 rounded-xl border border-[#dce3de] p-3 sm:grid-cols-2 dark:border-border">
-            <ProductInput
-              label="Estoque inicial (opcional)"
-              onChange={setInitialQuantity}
-              placeholder="0"
-              price
-              value={initialQuantity}
-            />
-            <label className="grid gap-2 text-sm font-medium">
-              Unidade
-              <Select
-                onValueChange={(value) => setInitialQuantityTypeId(value ?? "")}
-                value={initialQuantityTypeId}
-              >
-                <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-background! shadow-none dark:border-border!">
-                  <span>
-                    {quantityTypes.data?.data.find(
-                      (item) => item.id === initialQuantityTypeId
-                    )?.name || "Selecione"}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {quantityTypes.data?.data.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <p className="col-span-full text-xs text-muted-foreground">
-              O estoque inicial entra sem custo de compra associado.
-            </p>
-          </div>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <ProductInput
+                label="Nome"
+                onChange={setName}
+                placeholder="Nome do produto"
+                value={name}
+              />
+              <ProductTypeSelect onChange={setType} value={type} />
+              {!isRawMaterial && (
+                <ProductInput
+                  label="Preço de venda"
+                  onChange={setPrice}
+                  placeholder="Ex.: 49,90"
+                  price
+                  value={price}
+                />
+              )}
+              {isRawMaterial && (
+                <p className="text-sm text-muted-foreground">
+                  Insumos não têm preço de venda: eles são consumidos na
+                  produção de outros produtos.
+                </p>
+              )}
+              <label className="grid gap-2 text-sm font-medium">
+                Observação
+                <Textarea
+                  className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) => setObs(event.target.value)}
+                  placeholder="Opcional"
+                  value={obs}
+                />
+              </label>
+              <div className="grid gap-4 rounded-xl border border-[#dce3de] p-3 sm:grid-cols-2 dark:border-border">
+                <ProductInput
+                  label="Estoque inicial (opcional)"
+                  onChange={setInitialQuantity}
+                  placeholder="0"
+                  price
+                  value={initialQuantity}
+                />
+                <label className="grid gap-2 text-sm font-medium">
+                  Unidade
+                  <Select
+                    onValueChange={(value) =>
+                      setInitialQuantityTypeId(value ?? "")
+                    }
+                    value={initialQuantityTypeId}
+                  >
+                    <SelectTrigger className="h-10! w-full rounded-xl! border-[#dce3de]! bg-background! shadow-none dark:border-border!">
+                      <span>
+                        {quantityTypes.data?.data.find(
+                          (item) => item.id === initialQuantityTypeId
+                        )?.name || "Selecione"}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {quantityTypes.data?.data.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <p className="col-span-full text-xs text-muted-foreground">
+                  O estoque inicial entra sem custo de compra associado.
+                </p>
+              </div>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
@@ -669,9 +696,11 @@ function EditProductDialog({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const priceSell = Number(price.replace(",", "."))
-    if (!product || !name.trim())
-      return setError("Informe o nome do produto.")
-    if (!isRawMaterial && (!price || !Number.isFinite(priceSell) || priceSell <= 0))
+    if (!product || !name.trim()) return setError("Informe o nome do produto.")
+    if (
+      !isRawMaterial &&
+      (!price || !Number.isFinite(priceSell) || priceSell <= 0)
+    )
       return setError("Informe um preço de venda válido.")
     setError(null)
     try {
@@ -691,44 +720,48 @@ function EditProductDialog({
   }
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(product)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Editar produto</DialogTitle>
           <DialogDescription>
             Atualize os dados comerciais do produto.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <ProductInput
-            label="Nome"
-            onChange={setName}
-            placeholder="Nome do produto"
-            value={name}
-          />
-          <ProductTypeSelect onChange={setType} value={type} />
-          {!isRawMaterial && (
-            <ProductInput
-              label="Preço de venda"
-              onChange={setPrice}
-              placeholder="Ex.: 49,90"
-              price
-              value={price}
-            />
-          )}
-          {isRawMaterial && (
-            <p className="text-sm text-muted-foreground">
-              Insumos não têm preço de venda: eles são consumidos na produção
-              de outros produtos.
-            </p>
-          )}
-          <label className="grid gap-2 text-sm font-medium">
-            Observação
-            <Textarea
-              className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) => setObs(event.target.value)}
-              value={obs}
-            />
-          </label>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <ProductInput
+                label="Nome"
+                onChange={setName}
+                placeholder="Nome do produto"
+                value={name}
+              />
+              <ProductTypeSelect onChange={setType} value={type} />
+              {!isRawMaterial && (
+                <ProductInput
+                  label="Preço de venda"
+                  onChange={setPrice}
+                  placeholder="Ex.: 49,90"
+                  price
+                  value={price}
+                />
+              )}
+              {isRawMaterial && (
+                <p className="text-sm text-muted-foreground">
+                  Insumos não têm preço de venda: eles são consumidos na
+                  produção de outros produtos.
+                </p>
+              )}
+              <label className="grid gap-2 text-sm font-medium">
+                Observação
+                <Textarea
+                  className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) => setObs(event.target.value)}
+                  value={obs}
+                />
+              </label>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button

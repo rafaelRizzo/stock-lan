@@ -20,6 +20,7 @@ import {
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { DateRangePicker } from "@/components/shared/date-range-picker"
@@ -396,7 +397,7 @@ function ExpenseDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {editing ? "Editar despesa" : "Nova despesa"}
@@ -405,90 +406,94 @@ function ExpenseDialog({
             Defina valor, vencimento e situação.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Field label="Nome">
-            <Input
-              className="h-10 rounded-xl"
-              placeholder="Ex.: Aluguel"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Field label="Modelo de despesa">
-            <Select
-              value={expenseTemplateId || "NONE"}
-              onValueChange={(next) => {
-                const id = next === "NONE" ? "" : (next ?? "")
-                setExpenseTemplateId(id)
-                const template = templates.data?.data.find(
-                  (item) => item.id === id
-                )
-                if (template) {
-                  setName(template.name)
-                  setValue(String(template.defaultValue).replace(".", ","))
-                }
-              }}
-            >
-              <SelectTrigger className={selectClass}>
-                <span>{selectedTemplate?.name ?? "Despesa avulsa"}</span>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="NONE">Despesa avulsa</SelectItem>
-                {templates.data?.data.map((template) => (
-                  <SelectItem key={template.id} value={template.id}>
-                    {template.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Valor">
-              <Input
-                className="h-10 rounded-xl"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={value}
-                onChange={(event) =>
-                  setValue(
-                    event.target.value
-                      .replace(/[^0-9,]/g, "")
-                      .replace(/(,.*),/g, "$1")
-                  )
-                }
-              />
-            </Field>
-            <Field label="Situação">
-              <Select
-                value={status}
-                onValueChange={(next) => setStatus(next as ExpenseStatus)}
-              >
-                <SelectTrigger className={selectClass}>
-                  <span>{statuses[status]}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(statuses).map(([item, label]) => (
-                    <SelectItem key={item} value={item}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <DateField
-              date={dueDate}
-              label="Vencimento"
-              onChange={setDueDate}
-            />
-          </div>
-          <Field label="Observação">
-            <Textarea
-              className="min-h-20 rounded-xl"
-              placeholder="Opcional"
-              value={obs}
-              onChange={(event) => setObs(event.target.value)}
-            />
-          </Field>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <Field label="Nome">
+                <Input
+                  className="h-10 rounded-xl"
+                  placeholder="Ex.: Aluguel"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
+              <Field label="Modelo de despesa">
+                <Select
+                  value={expenseTemplateId || "NONE"}
+                  onValueChange={(next) => {
+                    const id = next === "NONE" ? "" : (next ?? "")
+                    setExpenseTemplateId(id)
+                    const template = templates.data?.data.find(
+                      (item) => item.id === id
+                    )
+                    if (template) {
+                      setName(template.name)
+                      setValue(String(template.defaultValue).replace(".", ","))
+                    }
+                  }}
+                >
+                  <SelectTrigger className={selectClass}>
+                    <span>{selectedTemplate?.name ?? "Despesa avulsa"}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE">Despesa avulsa</SelectItem>
+                    {templates.data?.data.map((template) => (
+                      <SelectItem key={template.id} value={template.id}>
+                        {template.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Valor">
+                  <Input
+                    className="h-10 rounded-xl"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={value}
+                    onChange={(event) =>
+                      setValue(
+                        event.target.value
+                          .replace(/[^0-9,]/g, "")
+                          .replace(/(,.*),/g, "$1")
+                      )
+                    }
+                  />
+                </Field>
+                <Field label="Situação">
+                  <Select
+                    value={status}
+                    onValueChange={(next) => setStatus(next as ExpenseStatus)}
+                  >
+                    <SelectTrigger className={selectClass}>
+                      <span>{statuses[status]}</span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(statuses).map(([item, label]) => (
+                        <SelectItem key={item} value={item}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <DateField
+                  date={dueDate}
+                  label="Vencimento"
+                  onChange={setDueDate}
+                />
+              </div>
+              <Field label="Observação">
+                <Textarea
+                  className="min-h-20 rounded-xl"
+                  placeholder="Opcional"
+                  value={obs}
+                  onChange={(event) => setObs(event.target.value)}
+                />
+              </Field>
+            </div>
+          </DialogScrollArea>
           {error && (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}

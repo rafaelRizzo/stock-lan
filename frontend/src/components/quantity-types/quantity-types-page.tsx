@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { PermanentDeleteDialog } from "@/components/shared/permanent-delete-dialog"
 import { TableSkeletonRows } from "@/components/shared/table-skeleton"
@@ -377,23 +378,27 @@ function CreateTypeDialog({
   }
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Novo tipo de quantidade</DialogTitle>
           <DialogDescription>
             Exemplos: unidade, caixa, quilograma ou litro.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <label className="grid gap-2 text-sm font-medium">
-            Nome
-            <Input
-              className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Unidade"
-              value={name}
-            />
-          </label>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <label className="grid gap-2 text-sm font-medium">
+                Nome
+                <Input
+                  className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Ex.: Unidade"
+                  value={name}
+                />
+              </label>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
@@ -442,22 +447,26 @@ function EditTypeDialog({
   }
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open={Boolean(type)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Editar tipo de quantidade</DialogTitle>
           <DialogDescription>
             Atualize o nome usado nas entradas de estoque.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <label className="grid gap-2 text-sm font-medium">
-            Nome
-            <Input
-              className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) => setName(event.target.value)}
-              value={name}
-            />
-          </label>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <label className="grid gap-2 text-sm font-medium">
+                Nome
+                <Input
+                  className="h-10 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) => setName(event.target.value)}
+                  value={name}
+                />
+              </label>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
