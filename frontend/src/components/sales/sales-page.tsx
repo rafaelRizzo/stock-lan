@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { SearchableSelect } from "@/components/shared/searchable-select"
 import {
@@ -505,7 +506,7 @@ function SaleDialog({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing ? "Editar venda" : "Nova venda"}</DialogTitle>
             <DialogDescription>
@@ -514,214 +515,220 @@ function SaleDialog({
                 : "Adicione os itens e defina a condição de pagamento."}
             </DialogDescription>
           </DialogHeader>
-          <form className="space-y-4" onSubmit={submit}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field className="sm:col-span-2" label="Cliente">
-                <Input
-                  className="h-10 rounded-xl"
-                  placeholder="Nome do cliente"
-                  value={clientName}
-                  onChange={(event) => setClientName(event.target.value)}
-                />
-              </Field>
-              <Field className="sm:col-span-2" label="Situação">
-                <RadioGroup
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                  onValueChange={(value) =>
-                    setStatus(value as Exclude<SaleStatus, "CANCELED">)
-                  }
-                  value={status}
-                >
-                  {saleStatusOptions.map((value) => (
-                    <label
-                      className="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[#dce3de] bg-input/50 px-3 text-sm font-medium shadow-none transition-colors has-data-checked:border-transparent has-data-checked:bg-primary has-data-checked:text-primary-foreground dark:border-border"
-                      key={value}
+          <form className="contents" onSubmit={submit}>
+            <DialogScrollArea>
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field className="sm:col-span-2" label="Cliente">
+                    <Input
+                      className="h-10 rounded-xl"
+                      placeholder="Nome do cliente"
+                      value={clientName}
+                      onChange={(event) => setClientName(event.target.value)}
+                    />
+                  </Field>
+                  <Field className="sm:col-span-2" label="Situação">
+                    <RadioGroup
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                      onValueChange={(value) =>
+                        setStatus(value as Exclude<SaleStatus, "CANCELED">)
+                      }
+                      value={status}
                     >
-                      <span className="sr-only">
-                        <RadioGroupItem value={value} />
-                      </span>
-                      {statuses[value]}
-                    </label>
-                  ))}
-                </RadioGroup>
-              </Field>
-              {status === "DEBT" && (
-                <Field label="Devedor">
-                  <SearchableSelect
-                    className={selectClass}
-                    items={debtorOptions}
-                    onValueChange={setDebtorId}
-                    placeholder="Selecione o devedor"
-                    value={debtorId}
-                  />
-                </Field>
-              )}
-              {status === "PAID" && (
-                <Field label="Pagamento">
-                  <Select
-                    value={paymentMethod}
-                    onValueChange={(value) =>
-                      setPaymentMethod(value as PaymentMethod)
-                    }
-                  >
-                    <SelectTrigger className={selectClass}>
-                      <span>{paymentMethods[paymentMethod]}</span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(paymentMethods).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
+                      {saleStatusOptions.map((value) => (
+                        <label
+                          className="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[#dce3de] bg-input/50 px-3 text-sm font-medium shadow-none transition-colors has-data-checked:border-transparent has-data-checked:bg-primary has-data-checked:text-primary-foreground dark:border-border"
+                          key={value}
+                        >
+                          <span className="sr-only">
+                            <RadioGroupItem value={value} />
+                          </span>
+                          {statuses[value]}
+                        </label>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-            </div>
-            <div className="rounded-xl border border-border p-3">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-medium">Itens da venda</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="rounded-lg"
-                  onClick={() =>
-                    setItems((current) => [
-                      ...current,
-                      { productId: "", quantity: "1", priceUnit: "" },
-                    ])
-                  }
-                >
-                  <Plus className="size-3.5" /> Adicionar
-                </Button>
-              </div>
-              <div className="space-y-3">
-                <div className="hidden gap-2 px-0.5 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_100px_130px_32px]">
-                  <span>Produto</span>
-                  <span>Quantidade</span>
-                  <span>Preço unitário</span>
-                  <span />
-                </div>
-                {items.map((item, index) => {
-                  const product = sellableProducts.find(
-                    (candidate) => candidate.id === item.productId
-                  )
-                  const stock = product
-                    ? Number(product.stockQuantity ?? 0)
-                    : null
-                  const quantity = Number(item.quantity.replace(",", "."))
-                  const lacking =
-                    stock !== null &&
-                    (stock <= 0 ||
-                      (!editing &&
-                        Number.isFinite(quantity) &&
-                        quantity > stock))
-                  return (
-                    <div
-                      className="grid gap-2 sm:grid-cols-[1fr_100px_130px_32px]"
-                      key={index}
-                    >
+                    </RadioGroup>
+                  </Field>
+                  {status === "DEBT" && (
+                    <Field label="Devedor">
                       <SearchableSelect
                         className={selectClass}
-                        items={productOptions}
-                        onValueChange={(value) => {
-                          const product = sellableProducts.find(
-                            (candidate) => candidate.id === value
-                          )
-                          updateItem(index, {
-                            productId: value,
-                            priceUnit: product
-                              ? String(product.priceSell).replace(".", ",")
-                              : item.priceUnit,
-                          })
-                        }}
-                        placeholder="Selecione o produto"
-                        value={item.productId}
+                        items={debtorOptions}
+                        onValueChange={setDebtorId}
+                        placeholder="Selecione o devedor"
+                        value={debtorId}
                       />
-                      <Input
-                        aria-label="Quantidade"
-                        className="h-10 rounded-xl"
-                        inputMode="decimal"
-                        placeholder="Ex.: 2"
-                        value={item.quantity}
-                        onChange={(event) =>
-                          updateItem(index, {
-                            quantity: event.target.value
-                              .replace(/[^0-9,]/g, "")
-                              .replace(/(,.*),/g, "$1"),
-                          })
+                    </Field>
+                  )}
+                  {status === "PAID" && (
+                    <Field label="Pagamento">
+                      <Select
+                        value={paymentMethod}
+                        onValueChange={(value) =>
+                          setPaymentMethod(value as PaymentMethod)
                         }
-                      />
-                      <Input
-                        aria-label="Preço unitário"
-                        className="h-10 rounded-xl"
-                        inputMode="decimal"
-                        placeholder="0,00"
-                        value={item.priceUnit}
-                        onChange={(event) =>
-                          updateItem(index, {
-                            priceUnit: event.target.value
-                              .replace(/[^0-9,]/g, "")
-                              .replace(/(,.*),/g, "$1"),
-                          })
-                        }
-                      />
-                      <Button
-                        aria-label="Remover item"
-                        className="self-center text-muted-foreground hover:text-destructive"
-                        disabled={items.length === 1}
-                        onClick={() =>
-                          setItems((current) =>
-                            current.filter(
-                              (_, currentIndex) => currentIndex !== index
-                            )
-                          )
-                        }
-                        size="icon-sm"
-                        type="button"
-                        variant="ghost"
                       >
-                        <Trash2 className="size-4" />
-                      </Button>
-                      {product && stock !== null && (
-                        <p
-                          className={`flex items-center gap-2 text-xs sm:col-span-4 ${
-                            lacking
-                              ? "text-destructive"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          Estoque: {String(stock).replace(".", ",")}
-                          {lacking && (
-                            <button
-                              className="font-medium underline underline-offset-2"
-                              onClick={() =>
-                                setStockTarget({
-                                  id: product.id,
-                                  name: product.name,
-                                })
-                              }
-                              type="button"
-                            >
-                              Adicionar estoque
-                            </button>
+                        <SelectTrigger className={selectClass}>
+                          <span>{paymentMethods[paymentMethod]}</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(paymentMethods).map(
+                            ([value, label]) => (
+                              <SelectItem key={value} value={value}>
+                                {label}
+                              </SelectItem>
+                            )
                           )}
-                        </p>
-                      )}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border p-3">
+                  <div className="mb-3 flex items-center justify-between">
+                    <p className="text-sm font-medium">Itens da venda</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="rounded-lg"
+                      onClick={() =>
+                        setItems((current) => [
+                          ...current,
+                          { productId: "", quantity: "1", priceUnit: "" },
+                        ])
+                      }
+                    >
+                      <Plus className="size-3.5" /> Adicionar
+                    </Button>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="hidden gap-2 px-0.5 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_100px_130px_32px]">
+                      <span>Produto</span>
+                      <span>Quantidade</span>
+                      <span>Preço unitário</span>
+                      <span />
                     </div>
-                  )
-                })}
+                    {items.map((item, index) => {
+                      const product = sellableProducts.find(
+                        (candidate) => candidate.id === item.productId
+                      )
+                      const stock = product
+                        ? Number(product.stockQuantity ?? 0)
+                        : null
+                      const quantity = Number(item.quantity.replace(",", "."))
+                      const lacking =
+                        stock !== null &&
+                        (stock <= 0 ||
+                          (!editing &&
+                            Number.isFinite(quantity) &&
+                            quantity > stock))
+                      return (
+                        <div
+                          className="grid gap-2 sm:grid-cols-[1fr_100px_130px_32px]"
+                          key={index}
+                        >
+                          <SearchableSelect
+                            className={selectClass}
+                            items={productOptions}
+                            onValueChange={(value) => {
+                              const product = sellableProducts.find(
+                                (candidate) => candidate.id === value
+                              )
+                              updateItem(index, {
+                                productId: value,
+                                priceUnit: product
+                                  ? String(product.priceSell).replace(".", ",")
+                                  : item.priceUnit,
+                              })
+                            }}
+                            placeholder="Selecione o produto"
+                            value={item.productId}
+                          />
+                          <Input
+                            aria-label="Quantidade"
+                            className="h-10 rounded-xl"
+                            inputMode="decimal"
+                            placeholder="Ex.: 2"
+                            value={item.quantity}
+                            onChange={(event) =>
+                              updateItem(index, {
+                                quantity: event.target.value
+                                  .replace(/[^0-9,]/g, "")
+                                  .replace(/(,.*),/g, "$1"),
+                              })
+                            }
+                          />
+                          <Input
+                            aria-label="Preço unitário"
+                            className="h-10 rounded-xl"
+                            inputMode="decimal"
+                            placeholder="0,00"
+                            value={item.priceUnit}
+                            onChange={(event) =>
+                              updateItem(index, {
+                                priceUnit: event.target.value
+                                  .replace(/[^0-9,]/g, "")
+                                  .replace(/(,.*),/g, "$1"),
+                              })
+                            }
+                          />
+                          <Button
+                            aria-label="Remover item"
+                            className="self-center text-muted-foreground hover:text-destructive"
+                            disabled={items.length === 1}
+                            onClick={() =>
+                              setItems((current) =>
+                                current.filter(
+                                  (_, currentIndex) => currentIndex !== index
+                                )
+                              )
+                            }
+                            size="icon-sm"
+                            type="button"
+                            variant="ghost"
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                          {product && stock !== null && (
+                            <p
+                              className={`flex items-center gap-2 text-xs sm:col-span-4 ${
+                                lacking
+                                  ? "text-destructive"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              Estoque: {String(stock).replace(".", ",")}
+                              {lacking && (
+                                <button
+                                  className="font-medium underline underline-offset-2"
+                                  onClick={() =>
+                                    setStockTarget({
+                                      id: product.id,
+                                      name: product.name,
+                                    })
+                                  }
+                                  type="button"
+                                >
+                                  Adicionar estoque
+                                </button>
+                              )}
+                            </p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <Field label="Observação">
+                  <Textarea
+                    className="min-h-20 rounded-xl"
+                    placeholder="Opcional"
+                    value={obs}
+                    onChange={(event) => setObs(event.target.value)}
+                  />
+                </Field>
               </div>
-            </div>
-            <Field label="Observação">
-              <Textarea
-                className="min-h-20 rounded-xl"
-                placeholder="Opcional"
-                value={obs}
-                onChange={(event) => setObs(event.target.value)}
-              />
-            </Field>
+            </DialogScrollArea>
             {error && (
               <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}

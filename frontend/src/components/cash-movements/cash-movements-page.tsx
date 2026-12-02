@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react"
 import {
   ArrowDownCircle,
   ArrowUpCircle,
@@ -9,6 +15,7 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -86,8 +93,8 @@ export function CashMovementsPage() {
             Caixa
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Registre aportes e sangrias manuais. Saídas de estoque geram
-            sangria automática aqui.
+            Registre aportes e sangrias manuais. Saídas de estoque geram sangria
+            automática aqui.
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -301,56 +308,60 @@ function CashMovementDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Nova movimentação</DialogTitle>
           <DialogDescription>
             Registre uma entrada ou saída manual de dinheiro do caixa.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Field label="Tipo">
-            <RadioGroup
-              className="grid grid-cols-2 gap-2"
-              onValueChange={(next) => setType(next as CashMovementType)}
-              value={type}
-            >
-              {Object.entries(types).map(([value, label]) => (
-                <label
-                  className="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[#dce3de] bg-input/50 px-3 text-sm font-medium shadow-none transition-colors has-data-checked:border-transparent has-data-checked:bg-primary has-data-checked:text-primary-foreground dark:border-border"
-                  key={value}
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <Field label="Tipo">
+                <RadioGroup
+                  className="grid grid-cols-2 gap-2"
+                  onValueChange={(next) => setType(next as CashMovementType)}
+                  value={type}
                 >
-                  <span className="sr-only">
-                    <RadioGroupItem value={value} />
-                  </span>
-                  {label}
-                </label>
-              ))}
-            </RadioGroup>
-          </Field>
-          <Field label="Valor">
-            <Input
-              className="h-10 rounded-xl"
-              inputMode="decimal"
-              placeholder="0,00"
-              value={value}
-              onChange={(event) =>
-                setValue(
-                  event.target.value
-                    .replace(/[^0-9,]/g, "")
-                    .replace(/(,.*),/g, "$1")
-                )
-              }
-            />
-          </Field>
-          <Field label="Observação">
-            <Textarea
-              className="min-h-20 rounded-xl"
-              placeholder="Ex.: Troco inicial, depósito do dono..."
-              value={obs}
-              onChange={(event) => setObs(event.target.value)}
-            />
-          </Field>
+                  {Object.entries(types).map(([value, label]) => (
+                    <label
+                      className="flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[#dce3de] bg-input/50 px-3 text-sm font-medium shadow-none transition-colors has-data-checked:border-transparent has-data-checked:bg-primary has-data-checked:text-primary-foreground dark:border-border"
+                      key={value}
+                    >
+                      <span className="sr-only">
+                        <RadioGroupItem value={value} />
+                      </span>
+                      {label}
+                    </label>
+                  ))}
+                </RadioGroup>
+              </Field>
+              <Field label="Valor">
+                <Input
+                  className="h-10 rounded-xl"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={value}
+                  onChange={(event) =>
+                    setValue(
+                      event.target.value
+                        .replace(/[^0-9,]/g, "")
+                        .replace(/(,.*),/g, "$1")
+                    )
+                  }
+                />
+              </Field>
+              <Field label="Observação">
+                <Textarea
+                  className="min-h-20 rounded-xl"
+                  placeholder="Ex.: Troco inicial, depósito do dono..."
+                  value={obs}
+                  onChange={(event) => setObs(event.target.value)}
+                />
+              </Field>
+            </div>
+          </DialogScrollArea>
           {error && (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}

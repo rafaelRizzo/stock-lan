@@ -16,6 +16,7 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { TableSkeletonRows } from "@/components/shared/table-skeleton"
@@ -436,11 +437,11 @@ function TemplateDialog({
         obs: template.obs ?? "",
       })
       setValue(String(template.defaultValue).replace(".", ","))
-      setAnchorDate(
-        (template.anchorDate ?? template.createdAt).slice(0, 10)
-      )
+      setAnchorDate((template.anchorDate ?? template.createdAt).slice(0, 10))
       setNotifyDaysBefore(
-        template.notifyDaysBefore != null ? String(template.notifyDaysBefore) : ""
+        template.notifyDaysBefore != null
+          ? String(template.notifyDaysBefore)
+          : ""
       )
     } else if (open) {
       setInput({ name: "", recurrence: "MONTHLY", defaultValue: 0, obs: "" })
@@ -494,7 +495,7 @@ function TemplateDialog({
   const pending = create.isPending || update.isPending
   return (
     <Dialog onOpenChange={(next) => !next && onClose()} open={visible}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {editing ? "Editar modelo" : "Novo modelo de despesa"}
@@ -505,125 +506,129 @@ function TemplateDialog({
               : "Recorrência avulsa: nenhuma despesa é gerada automaticamente."}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <label className="grid gap-2 text-sm font-medium">
-            Nome
-            <Input
-              className="h-10 rounded-xl"
-              onChange={(event) =>
-                setInput((current) => ({
-                  ...current,
-                  name: event.target.value,
-                }))
-              }
-              placeholder="Ex.: Aluguel"
-              value={input.name}
-            />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm font-medium">
-              Recorrência
-              <Select
-                onValueChange={(next) =>
-                  setInput((current) => ({
-                    ...current,
-                    recurrence: next as ExpenseRecurrence,
-                  }))
-                }
-                value={input.recurrence}
-              >
-                <SelectTrigger className="h-10! w-full! rounded-xl!">
-                  <span>{recurrenceLabels[input.recurrence]}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(recurrenceLabels).map(([key, label]) => (
-                    <SelectItem key={key} value={key}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="grid gap-2 text-sm font-medium">
-              Valor padrão
-              <Input
-                className="h-10 rounded-xl"
-                inputMode="decimal"
-                onChange={(event) =>
-                  setValue(
-                    event.target.value
-                      .replace(/[^0-9,]/g, "")
-                      .replace(/(,.*),/g, "$1")
-                  )
-                }
-                placeholder="0,00"
-                value={value}
-              />
-            </label>
-          </div>
-          {recurring && (
-            <div className="grid gap-4 sm:grid-cols-2">
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
               <label className="grid gap-2 text-sm font-medium">
-                Data de referência
-                <Popover modal>
-                  <PopoverTrigger
-                    render={
-                      <Button
-                        className="h-10 w-full justify-start rounded-xl border-input bg-input/50 px-3 text-left font-normal shadow-none hover:bg-input/70 dark:bg-input/50 dark:hover:bg-input/70"
-                        type="button"
-                        variant="outline"
-                      />
-                    }
-                  >
-                    <CalendarDays className="mr-2 size-4 text-muted-foreground" />
-                    {format(
-                      new Date(`${anchorDate}T12:00:00`),
-                      "dd 'de' MMMM",
-                      { locale: ptBR }
-                    )}
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-auto p-0">
-                    <Calendar
-                      locale={ptBR}
-                      mode="single"
-                      onSelect={(next) =>
-                        next && setAnchorDate(format(next, "yyyy-MM-dd"))
-                      }
-                      selected={new Date(`${anchorDate}T12:00:00`)}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </label>
-              <label className="grid gap-2 text-sm font-medium">
-                Avisar com quantos dias de antecedência
+                Nome
                 <Input
                   className="h-10 rounded-xl"
-                  inputMode="numeric"
                   onChange={(event) =>
-                    setNotifyDaysBefore(
-                      event.target.value.replace(/[^0-9]/g, "")
-                    )
+                    setInput((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder="Ex.: Aluguel"
+                  value={input.name}
+                />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="grid gap-2 text-sm font-medium">
+                  Recorrência
+                  <Select
+                    onValueChange={(next) =>
+                      setInput((current) => ({
+                        ...current,
+                        recurrence: next as ExpenseRecurrence,
+                      }))
+                    }
+                    value={input.recurrence}
+                  >
+                    <SelectTrigger className="h-10! w-full! rounded-xl!">
+                      <span>{recurrenceLabels[input.recurrence]}</span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(recurrenceLabels).map(([key, label]) => (
+                        <SelectItem key={key} value={key}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="grid gap-2 text-sm font-medium">
+                  Valor padrão
+                  <Input
+                    className="h-10 rounded-xl"
+                    inputMode="decimal"
+                    onChange={(event) =>
+                      setValue(
+                        event.target.value
+                          .replace(/[^0-9,]/g, "")
+                          .replace(/(,.*),/g, "$1")
+                      )
+                    }
+                    placeholder="0,00"
+                    value={value}
+                  />
+                </label>
+              </div>
+              {recurring && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-2 text-sm font-medium">
+                    Data de referência
+                    <Popover modal>
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            className="h-10 w-full justify-start rounded-xl border-input bg-input/50 px-3 text-left font-normal shadow-none hover:bg-input/70 dark:bg-input/50 dark:hover:bg-input/70"
+                            type="button"
+                            variant="outline"
+                          />
+                        }
+                      >
+                        <CalendarDays className="mr-2 size-4 text-muted-foreground" />
+                        {format(
+                          new Date(`${anchorDate}T12:00:00`),
+                          "dd 'de' MMMM",
+                          { locale: ptBR }
+                        )}
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-auto p-0">
+                        <Calendar
+                          locale={ptBR}
+                          mode="single"
+                          onSelect={(next) =>
+                            next && setAnchorDate(format(next, "yyyy-MM-dd"))
+                          }
+                          selected={new Date(`${anchorDate}T12:00:00`)}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </label>
+                  <label className="grid gap-2 text-sm font-medium">
+                    Avisar com quantos dias de antecedência
+                    <Input
+                      className="h-10 rounded-xl"
+                      inputMode="numeric"
+                      onChange={(event) =>
+                        setNotifyDaysBefore(
+                          event.target.value.replace(/[^0-9]/g, "")
+                        )
+                      }
+                      placeholder="Opcional"
+                      value={notifyDaysBefore}
+                    />
+                  </label>
+                </div>
+              )}
+              <label className="grid gap-2 text-sm font-medium">
+                Observação
+                <Textarea
+                  className="min-h-20 rounded-xl"
+                  onChange={(event) =>
+                    setInput((current) => ({
+                      ...current,
+                      obs: event.target.value,
+                    }))
                   }
                   placeholder="Opcional"
-                  value={notifyDaysBefore}
+                  value={input.obs ?? ""}
                 />
               </label>
             </div>
-          )}
-          <label className="grid gap-2 text-sm font-medium">
-            Observação
-            <Textarea
-              className="min-h-20 rounded-xl"
-              onChange={(event) =>
-                setInput((current) => ({
-                  ...current,
-                  obs: event.target.value,
-                }))
-              }
-              placeholder="Opcional"
-              value={input.obs ?? ""}
-            />
-          </label>
+          </DialogScrollArea>
           {error && (
             <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}

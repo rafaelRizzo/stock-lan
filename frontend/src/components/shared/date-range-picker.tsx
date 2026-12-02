@@ -38,7 +38,7 @@ export function DateRangePicker({
         render={
           <Button
             className={cn(
-              "h-10! w-full justify-start rounded-xl! border-[#dce3de]! bg-input/50! px-3 text-left font-normal shadow-none hover:bg-input/70! sm:w-64 dark:border-border! dark:bg-input/50! dark:hover:bg-input/70!",
+              "h-10! w-full max-w-full min-w-0 justify-start rounded-xl! border-[#dce3de]! bg-input/50! px-3 text-left font-normal shadow-none hover:bg-input/70! sm:w-64 dark:border-border! dark:bg-input/50! dark:hover:bg-input/70!",
               !dateFrom && "text-muted-foreground",
               className
             )}
@@ -46,8 +46,10 @@ export function DateRangePicker({
           />
         }
       >
-        <CalendarDays className="mr-2 size-4 text-muted-foreground" />
-        {dateFrom ? formatPeriod(dateFrom, dateTo || dateFrom) : placeholder}
+        <CalendarDays className="mr-2 size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">
+          {dateFrom ? formatPeriod(dateFrom, dateTo || dateFrom) : placeholder}
+        </span>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <Calendar

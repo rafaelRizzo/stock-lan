@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
 import { Button } from "@/components/ui/button"
 import { DebtorStatementDialog } from "@/components/debtors/debtor-statement-dialog"
 import { PermanentDeleteDialog } from "@/components/shared/permanent-delete-dialog"
@@ -416,7 +417,7 @@ function DebtorDialog({
   const pending = create.isPending || update.isPending
   return (
     <Dialog onOpenChange={(value) => !value && onClose()} open={visible}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden! sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {editing ? "Editar devedor" : "Novo devedor"}
@@ -427,34 +428,41 @@ function DebtorDialog({
               : "Cadastre um cliente com valores pendentes."}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Field
-            label="Nome"
-            onChange={(value) =>
-              setInput((current) => ({ ...current, name: value }))
-            }
-            placeholder="Nome do devedor"
-            value={input.name}
-          />
-          <Field
-            label="Telefone"
-            onChange={(value) =>
-              setInput((current) => ({ ...current, phone: value }))
-            }
-            placeholder="Opcional"
-            value={input.phone ?? ""}
-          />
-          <label className="grid gap-2 text-sm font-medium">
-            Observação
-            <Textarea
-              className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
-              onChange={(event) =>
-                setInput((current) => ({ ...current, obs: event.target.value }))
-              }
-              placeholder="Opcional"
-              value={input.obs ?? ""}
-            />
-          </label>
+        <form className="contents" onSubmit={submit}>
+          <DialogScrollArea>
+            <div className="space-y-4">
+              <Field
+                label="Nome"
+                onChange={(value) =>
+                  setInput((current) => ({ ...current, name: value }))
+                }
+                placeholder="Nome do devedor"
+                value={input.name}
+              />
+              <Field
+                label="Telefone"
+                onChange={(value) =>
+                  setInput((current) => ({ ...current, phone: value }))
+                }
+                placeholder="Opcional"
+                value={input.phone ?? ""}
+              />
+              <label className="grid gap-2 text-sm font-medium">
+                Observação
+                <Textarea
+                  className="min-h-20 rounded-xl border-[#dce3de] bg-background shadow-none dark:border-border"
+                  onChange={(event) =>
+                    setInput((current) => ({
+                      ...current,
+                      obs: event.target.value,
+                    }))
+                  }
+                  placeholder="Opcional"
+                  value={input.obs ?? ""}
+                />
+              </label>
+            </div>
+          </DialogScrollArea>
           {error && <p className="text-sm font-medium text-red-400">{error}</p>}
           <DialogFooter>
             <Button
