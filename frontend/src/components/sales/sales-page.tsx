@@ -53,6 +53,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { AddStockDialog } from "@/components/shared/add-stock-dialog"
 import { DateRangePicker } from "@/components/shared/date-range-picker"
 import { TableSkeletonRows } from "@/components/shared/table-skeleton"
 import { useDebtors } from "@/hooks/debtors/use-debtors"
@@ -389,6 +390,10 @@ function SaleDialog({
     { productId: "", quantity: "1", priceUnit: "" },
   ])
   const [error, setError] = useState<string | null>(null)
+  const [stockTarget, setStockTarget] = useState<{
+    id: string
+    name: string
+  } | null>(null)
   const products = useProducts({ page: 1, limit: 100, status: "ACTIVE" })
   const sellableProducts = useMemo(
     () =>
@@ -597,6 +602,15 @@ function SaleDialog({
                 <span />
               </div>
               {items.map((item, index) => {
+                const product = sellableProducts.find(
+                  (candidate) => candidate.id === item.productId
+                )
+                const stock = product ? Number(product.stockQuantity ?? 0) : null
+                const quantity = Number(item.quantity.replace(",", "."))
+                const lacking =
+                  stock !== null &&
+                  (stock <= 0 ||
+                    (!editing && Number.isFinite(quantity) && quantity > stock))
                 return (
                   <div
                     className="grid gap-2 sm:grid-cols-[1fr_100px_130px_32px]"
@@ -664,6 +678,31 @@ function SaleDialog({
                     >
                       <Trash2 className="size-4" />
                     </Button>
+                    {product && stock !== null && (
+                      <p
+                        className={`flex items-center gap-2 text-xs sm:col-span-4 ${
+                          lacking
+                            ? "text-destructive"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        Estoque: {String(stock).replace(".", ",")}
+                        {lacking && (
+                          <button
+                            className="font-medium underline underline-offset-2"
+                            onClick={() =>
+                              setStockTarget({
+                                id: product.id,
+                                name: product.name,
+                              })
+                            }
+                            type="button"
+                          >
+                            Adicionar estoque
+                          </button>
+                        )}
+                      </p>
+                    )}
                   </div>
                 )
               })}
@@ -695,6 +734,10 @@ function SaleDialog({
             </Button>
           </DialogFooter>
         </form>
+        <AddStockDialog
+          onClose={() => setStockTarget(null)}
+          product={stockTarget}
+        />
       </DialogContent>
     </Dialog>
   )
