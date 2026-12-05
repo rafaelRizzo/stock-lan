@@ -1,4 +1,5 @@
 import { DialogScrollArea } from "@/components/shared/dialog-scroll-area"
+import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import {
   ChevronLeft,
@@ -46,7 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useDebtors } from "@/hooks/debtors/use-debtors"
+import { useDebtors, useUpdateDebtor } from "@/hooks/debtors/use-debtors"
 import {
   useDebtReports,
   useRegisterDebtPayment,
@@ -89,10 +90,7 @@ export function DebtReportsPage() {
     dateTo: dateTo || undefined,
     debtorId: debtorId || undefined,
   })
-  const totalOutstanding = debts.data?.data.reduce(
-    (total, debt) => total + balanceOf(debt),
-    0
-  )
+  const totalOutstanding = debts.data?.totalOutstanding
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -235,6 +233,11 @@ export function DebtReportsPage() {
   )
 }
 
+const shortDate = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "short",
+})
+
 function DebtRow({
   debt,
   onReceive,
@@ -265,6 +268,12 @@ function DebtRow({
       <TableCell className="text-right">{formatCurrency(debt.total)}</TableCell>
       <TableCell className="hidden text-right text-[#2e7152] sm:table-cell dark:text-emerald-300">
         {formatCurrency(paid)}
+        {debt.lastPayment && (
+          <p className="text-xs font-normal text-muted-foreground">
+            Último: {formatCurrency(debt.lastPayment.amount)} em{" "}
+            {shortDate.format(new Date(debt.lastPayment.paidAt))}
+          </p>
+        )}
       </TableCell>
       <TableCell className="text-right font-semibold text-[#b84c5d] dark:text-rose-300">
         {formatCurrency(balance)}
@@ -304,13 +313,46 @@ type PaymentReceipt = {
   previousTotal: number
   previousPaid: number
   paidNow: number
+  settled: number
+  settledCount: number
   remaining: number
   method: PaymentMethod
+}
+
+// Simula a alocação do backend (vendas mais antigas primeiro): quanto quitou vendas inteiras e quanto abateu a venda parcial.
+function splitPayment(
+  sales: Array<{
+    total: string | number
+    createdAt: string
+    payments: DebtReport["payments"]
+  }>,
+  paidNow: number
+) {
+  let left = paidNow
+  let settled = 0
+  let settledCount = 0
+  const ordered = [...sales].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt)
+  )
+  for (const sale of ordered) {
+    const balance = balanceOf(sale)
+    if (left <= 0) break
+    if (balance <= 0 || left < balance) break
+    left -= balance
+    settled += balance
+    settledCount += 1
+  }
+  return { settled, settledCount }
 }
 
 function buildReceiptMessage(receipt: PaymentReceipt) {
   return [
     `Olá! Recebemos seu pagamento de ${formatCurrency(receipt.paidNow)} via ${paymentMethods[receipt.method]}.`,
+    ...(receipt.settledCount > 0 && receipt.paidNow - receipt.settled > 0.005
+      ? [
+          `${formatCurrency(receipt.settled)} quitaram ${receipt.settledCount} venda${receipt.settledCount === 1 ? "" : "s"} e ${formatCurrency(receipt.paidNow - receipt.settled)} abateram a venda seguinte.`,
+        ]
+      : []),
     "",
     receipt.saleBlocks.length > 0
       ? receipt.saleBlocks.join("\n\n")
@@ -336,12 +378,31 @@ function ReceivePaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>("PIX")
   const [error, setError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null)
+  const [phone, setPhone] = useState("")
   const registerPayment = useRegisterDebtPayment()
+  const updateDebtor = useUpdateDebtor()
   const balance = debt ? balanceOf(debt) : 0
+  const debtorId = debt?.debtor?.id
+  const debtorQuery = useQuery({
+    queryKey: ["debtors", "detail", debtorId],
+    queryFn: () => debtorsService.get(debtorId as string),
+    enabled: Boolean(debtorId),
+  })
+  const missingPhone = Boolean(debtorQuery.data) && !debtorQuery.data?.phone
+
+  function savePhone() {
+    const value = phone.trim()
+    if (!debtorId || !value) return
+    updateDebtor.mutate(
+      { id: debtorId, input: { phone: value } },
+      { onSuccess: () => setPhone("") }
+    )
+  }
 
   useEffect(() => {
     if (debt) setAmount(String(balance).replace(".", ","))
     setMethod("PIX")
+    setPhone("")
     setError(null)
     setReceipt(null)
   }, [debt, balance])
@@ -371,6 +432,10 @@ function ReceivePaymentDialog({
           "Não será possível enviar o comprovante por WhatsApp."
         )
       }
+      const { settled, settledCount } = splitPayment(
+        openStatement?.sales ?? [],
+        parsedAmount
+      )
       setReceipt({
         debtorName: debtor?.name ?? debt.debtor.name,
         debtorPhone: debtor?.phone ?? null,
@@ -378,6 +443,8 @@ function ReceivePaymentDialog({
         previousTotal: Number(debt.total),
         previousPaid: paidOf(debt),
         paidNow: parsedAmount,
+        settled,
+        settledCount,
         remaining: balance - parsedAmount,
         method,
       })
@@ -393,6 +460,8 @@ function ReceivePaymentDialog({
           <DialogHeader>
             <DialogTitle>Pagamento registrado</DialogTitle>
             <DialogDescription>
+              {receipt.settledCount > 0 &&
+                `${formatCurrency(receipt.settled)} quitaram ${receipt.settledCount} venda${receipt.settledCount === 1 ? "" : "s"}${receipt.paidNow - receipt.settled > 0.005 ? ` e ${formatCurrency(receipt.paidNow - receipt.settled)} abateram a venda seguinte` : ""}. `}
               Deseja enviar o comprovante para {receipt.debtorName} pelo
               WhatsApp?
             </DialogDescription>
@@ -478,6 +547,42 @@ function ReceivePaymentDialog({
                   </SelectContent>
                 </Select>
               </label>
+              {missingPhone && (
+                <div className="grid gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
+                  <label className="font-medium" htmlFor="debtor-phone">
+                    Cliente sem WhatsApp cadastrado
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    Cadastre agora para enviar o comprovante depois do
+                    recebimento.
+                  </p>
+                  <div className="flex gap-2">
+                    <Input
+                      className="h-10 rounded-xl"
+                      id="debtor-phone"
+                      inputMode="tel"
+                      onChange={(event) =>
+                        setPhone(
+                          event.target.value.replace(/[^0-9+()\s-]/g, "")
+                        )
+                      }
+                      placeholder="(11) 91234-5678"
+                      value={phone}
+                    />
+                    <Button
+                      disabled={!phone.trim() || updateDebtor.isPending}
+                      onClick={savePhone}
+                      type="button"
+                      variant="outline"
+                    >
+                      {updateDebtor.isPending && (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      )}
+                      Salvar
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </DialogScrollArea>
           {error && (

@@ -26,6 +26,7 @@ export type DebtReport = {
   total: string | number
   salesCount: number
   debtor: { id: string; name: string } | null
+  lastPayment: { amount: string | number; paidAt: string } | null
   payments: Array<{
     id: string
     amount: string | number
@@ -36,6 +37,7 @@ export type DebtReport = {
 
 export type PaginatedDebtReports = {
   data: DebtReport[]
+  totalOutstanding: string | number
   total: number
   totalPage: number
   page: number

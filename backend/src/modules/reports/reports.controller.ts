@@ -19,7 +19,7 @@ export const reportsController = {
         const query = parse(debtsReportQuerySchema, request.query);
         const createdAt = dateRangeFilter(query.dateFrom, query.dateTo);
         const result = await reportsService.debts(query.page, query.limit, createdAt, query.debtorId);
-        return paginate(result.data, result.total, query);
+        return { ...paginate(result.data, result.total, query), totalOutstanding: result.totalOutstanding };
     },
     debtorStatement: async (request: FastifyRequest) => {
         const { debtorId } = parse(debtorStatementParamsSchema, request.params);
