@@ -1836,10 +1836,16 @@ test("reports debts groups sales by debtor and sorts by the most recent activity
             payments: [],
         },
     ]);
+    prismaMock.payment.findMany.mockResolvedValue([
+        { amount: new Prisma.Decimal(90), paidAt: new Date("2026-01-04"), sale: { debtorId: "d1" } },
+        { amount: new Prisma.Decimal(10), paidAt: new Date("2026-01-04"), sale: { debtorId: "d1" } },
+        { amount: new Prisma.Decimal(30), paidAt: new Date("2026-01-01"), sale: { debtorId: "d1" } },
+    ]);
     const result = await reportsService.debts(1, 20);
     expect(result.total).toBe(2);
     expect(result.data[0]).toMatchObject({ id: "d1", total: new Prisma.Decimal(80), salesCount: 2 });
-    expect(result.data[1]).toMatchObject({ id: "sale:s3", clientName: "Balcao", salesCount: 1 });
+    expect(result.data[0]?.lastPayment?.amount).toEqual(new Prisma.Decimal(100));
+    expect(result.data[1]).toMatchObject({ id: "sale:s3", clientName: "Balcao", salesCount: 1, lastPayment: null });
 });
 
 test("reports receiveDebtorPayment throws 404 when there is no outstanding debt", async () => {

@@ -200,12 +200,37 @@ export const reportsService = {
                     if (sale.createdAt > group.latestCreatedAt) group.latestCreatedAt = sale.createdAt;
                     groups.set(key, group);
                 }
-                const all = Array.from(groups.values()).sort(
-                    (a, b) => b.latestCreatedAt.getTime() - a.latestCreatedAt.getTime(),
+                // Último recebimento de cada devedor (inclui vendas já quitadas); parcelas do mesmo pagamento compartilham paidAt.
+                const lastPayments = new Map<string, { amount: Prisma.Decimal; paidAt: Date }>();
+                const debtorIds = Array.from(groups.values(), (g) => g.debtor?.id).filter((id): id is string =>
+                    Boolean(id),
                 );
+                if (debtorIds.length > 0) {
+                    const recent = await prisma.payment.findMany({
+                        where: { sale: { debtorId: { in: debtorIds }, status: { not: "CANCELED" } } },
+                        select: { amount: true, paidAt: true, sale: { select: { debtorId: true } } },
+                        orderBy: { paidAt: "desc" },
+                    });
+                    for (const payment of recent) {
+                        const debtorId = payment.sale.debtorId as string;
+                        const current = lastPayments.get(debtorId);
+                        if (!current) lastPayments.set(debtorId, { amount: payment.amount, paidAt: payment.paidAt });
+                        else if (current.paidAt.getTime() === payment.paidAt.getTime())
+                            current.amount = current.amount.add(payment.amount);
+                    }
+                }
+                const all = Array.from(groups.values(), (group) => ({
+                    ...group,
+                    lastPayment: (group.debtor && lastPayments.get(group.debtor.id)) || null,
+                })).sort((a, b) => b.latestCreatedAt.getTime() - a.latestCreatedAt.getTime());
                 const total = all.length;
                 const data = all.slice((page - 1) * limit, (page - 1) * limit + limit);
-                return { data, total };
+                const totalOutstanding = all.reduce(
+                    (sum, group) =>
+                        sum.add(group.payments.reduce((paid, payment) => paid.sub(payment.amount), group.total)),
+                    new Prisma.Decimal(0),
+                );
+                return { data, total, totalOutstanding };
             },
         ),
 
