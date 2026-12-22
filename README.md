@@ -25,14 +25,14 @@ Sistema de gestão de estoque: controle de matéria-prima, produtos acabados, ve
 
 | Camada | Tecnologias |
 | --- | --- |
-| Backend | Bun · Fastify 5 · Prisma 6 · PostgreSQL 16 · Redis 7 · Zod 4 · JWT (`@fastify/jwt`) |
+| Backend | Bun · Fastify 5 · Prisma 6 · PostgreSQL 16 · Redis 8 · Zod 4 · JWT (`@fastify/jwt`) |
 | Frontend | Vite · React 19 · TanStack Router/Query · shadcn/ui · Tailwind CSS 4 |
 | Infra | Docker Compose (API + Web + Postgres + Redis) |
 
 ## Requisitos
 
 - [Bun](https://bun.sh) ≥ 1.3
-- [Node.js](https://nodejs.org) ≥ 20
+- [Node.js](https://nodejs.org) ≥ 22.12 e [pnpm](https://pnpm.io) (frontend)
 - Docker + Docker Compose (para Postgres/Redis locais ou deploy)
 - [Nginx Proxy Manager](https://nginxproxymanager.com) (ou outro proxy reverso) apontando para a rede externa `proxy`, em produção
 
@@ -41,7 +41,9 @@ Sistema de gestão de estoque: controle de matéria-prima, produtos acabados, ve
 ```
 stock-lan/
 ├── backend/    # API Fastify + Prisma (Bun)
-├── frontend/   # SPA Vite + React
+├── frontend/   # SPA Vite + React (pnpm)
+├── docs/adr/   # decisões de arquitetura
+├── GLOSSARY.md # termos do domínio
 └── docker-compose.yml
 ```
 
@@ -64,15 +66,15 @@ bunx prisma migrate dev
 bun dev              # http://localhost:3333
 ```
 
-Com `DOCS_ENABLED=true` no `.env`, os docs (Scalar) ficam em `http://localhost:3333/docs`.
+Com `DOCS_ENABLED=true` no `.env`, os docs (Scalar) ficam em `http://localhost:3333/docs` e o OpenAPI em `/docs/openapi.json`.
 
 ### Frontend
 
 ```bash
 cd frontend
 cp .env.example .env
-npm install
-npm run dev          # http://localhost:5173
+pnpm install
+pnpm dev             # http://localhost:5173
 ```
 
 ## Variáveis de ambiente
@@ -85,7 +87,7 @@ npm run dev          # http://localhost:5173
 | `REDIS_URL` | Connection string do Redis |
 | `JWT_SECRET` / `JWT_REFRESH_SECRET` | Segredos dos tokens (mín. 32 caracteres) |
 | `CORS_ORIGINS` | Origens permitidas, separadas por vírgula |
-| `DOCS_ENABLED` | Habilita `/docs` (Scalar) e `/openapi.json` |
+| `DOCS_ENABLED` | Habilita `/docs` (Scalar) e `/docs/openapi.json` |
 
 **`frontend/.env`**
 
@@ -98,16 +100,32 @@ npm run dev          # http://localhost:5173
 ```bash
 # backend
 cd backend
-bun test test/unit        # testes unitários
-bun test --coverage        # cobertura
-biome check .               # lint
-tsc --noEmit                # typecheck
+bun run test                # testes unitários
+bun run test:coverage       # cobertura
+bun run lint                # Biome (lint + formatação)
+bun run typecheck
 
 # frontend
 cd frontend
-npm run lint
-npm run build               # typecheck real (tsc -b) + build
+pnpm lint                   # Biome (só lint)
+pnpm format                 # Prettier
+pnpm build                  # typecheck real (tsc -b) + build
 ```
+
+O `--isolate` dos scripts de teste do backend é necessário: sem ele os mocks de um arquivo vazam para os outros.
+
+## Releases
+
+Todo merge na `main` calcula a versão pelos conventional commits, cria a tag e publica a release ([ADR 0001](docs/adr/0001-release-automatica-por-conventional-commits.md)):
+
+| Commit | Versão |
+| --- | --- |
+| `tipo!:` ou `BREAKING CHANGE:` no corpo | major |
+| `feat` | minor |
+| `fix`, `perf`, `ui` | patch |
+| demais tipos | sem release |
+
+Para forçar um tipo: Actions > Release > Run workflow.
 
 ## Deploy (VPS via Docker Compose)
 

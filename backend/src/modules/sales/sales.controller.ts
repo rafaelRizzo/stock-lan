@@ -44,9 +44,7 @@ export const salesController = {
     list: async (request: FastifyRequest) => {
         const query = parse(saleListSchema, request.query);
         const createdAt = dateRangeFilter(query.dateFrom, query.dateTo);
-        const searchIds = query.search
-            ? await unaccentSearchIds("Sale", ["clientName"], query.search)
-            : undefined;
+        const searchIds = query.search ? await unaccentSearchIds("Sale", ["clientName"], query.search) : undefined;
         if (searchIds && searchIds.length === 0) return paginate([], 0, query);
         const result = await salesService.list(
             {

@@ -387,6 +387,7 @@ function SaleDialog({
     useState<Exclude<SaleStatus, "CANCELED">>("PENDING")
   const [debtorId, setDebtorId] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("PIX")
+  const [received, setReceived] = useState("")
   const [obs, setObs] = useState("")
   const [items, setItems] = useState<DraftItem[]>([
     { productId: "", quantity: "1", priceUnit: "" },
@@ -425,11 +426,27 @@ function SaleDialog({
   const update = useUpdateSale()
   const editing = Boolean(sale)
   const visible = open ?? editing
+  // Preço vazio usa o preço padrão do produto, igual ao backend
+  const total = roundMoney(
+    items.reduce((sum, item) => {
+      const price = item.priceUnit
+        ? toNumber(item.priceUnit)
+        : Number(
+            sellableProducts.find((product) => product.id === item.productId)
+              ?.priceSell
+          )
+      return sum + (toNumber(item.quantity) * price || 0)
+    }, 0)
+  )
+  const isCash = status === "PAID" && paymentMethod === "CASH"
+  const change =
+    isCash && received ? roundMoney(toNumber(received) - total) : null
   const reset = () => {
     setClientName("")
     setStatus("PENDING")
     setDebtorId("")
     setPaymentMethod("PIX")
+    setReceived("")
     setObs("")
     setItems([{ productId: "", quantity: "1", priceUnit: "" }])
     setError(null)
@@ -440,6 +457,7 @@ function SaleDialog({
       setStatus(sale.status === "CANCELED" ? "PENDING" : sale.status)
       setDebtorId(sale.debtor?.id ?? "")
       setPaymentMethod(sale.payments?.[0]?.method ?? "PIX")
+      setReceived("")
       setObs(sale.obs ?? "")
       setItems(
         sale.items.map((item) => ({
@@ -478,6 +496,8 @@ function SaleDialog({
       return setError("Informe produto e quantidade válida em todos os itens.")
     if (status === "DEBT" && !debtorId)
       return setError("Selecione o devedor para esta venda.")
+    if (change !== null && !(change >= 0))
+      return setError("O valor recebido é menor que o total da venda.")
     try {
       const input = {
         clientName: clientName.trim() || undefined,
@@ -719,6 +739,52 @@ function SaleDialog({
                     })}
                   </div>
                 </div>
+                <div
+                  aria-live="polite"
+                  className="space-y-3 rounded-xl border border-border p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Total da venda</span>
+                    <span className="text-lg font-semibold tabular-nums">
+                      {currency(total)}
+                    </span>
+                  </div>
+                  {isCash && (
+                    <div className="flex items-center justify-between gap-4">
+                      <Label htmlFor="sale-received">Valor recebido</Label>
+                      <Input
+                        className="h-10 w-36 rounded-xl text-right"
+                        id="sale-received"
+                        inputMode="decimal"
+                        placeholder="0,00"
+                        value={received}
+                        onChange={(event) =>
+                          setReceived(
+                            event.target.value
+                              .replace(/[^0-9,]/g, "")
+                              .replace(/(,.*),/g, "$1")
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                  {change !== null && (
+                    <div
+                      className={`flex items-center justify-between ${
+                        change < 0
+                          ? "text-destructive"
+                          : "text-emerald-700 dark:text-emerald-300"
+                      }`}
+                    >
+                      <span className="text-sm font-medium">
+                        {change < 0 ? "Falta" : "Troco"}
+                      </span>
+                      <span className="text-lg font-semibold tabular-nums">
+                        {currency(Math.abs(change))}
+                      </span>
+                    </div>
+                  )}
+                </div>
                 <Field label="Observação">
                   <Textarea
                     className="min-h-20 rounded-xl"
@@ -870,6 +936,10 @@ function Pagination({
     </div>
   )
 }
+const toNumber = (value: string) => Number(value.replace(",", "."))
+// toFixed(4) limpa o ruído de ponto flutuante antes de arredondar os centavos
+const roundMoney = (value: number) =>
+  Math.round(Number((value * 100).toFixed(4))) / 100
 const currency = (value: string | number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
     Number(value)
