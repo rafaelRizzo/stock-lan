@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This is a monorepo with two independent apps, no root package.json:
 
 - `backend/` — Fastify + Prisma (PostgreSQL) + Redis API, run with Bun.
-- `frontend/` — Vite + React 19 + TanStack Router/Query + shadcn/ui.
+- `frontend/` — Vite + React 19 + TanStack Router/Query + shadcn/ui, installed with pnpm (never npm: it ignores `pnpm-lock.yaml`).
+
+`docs/adr/` has the architecture decisions and `GLOSSARY.md` the domain terms: read them before changing releases, Prisma or sales payments.
 
 ## Commands
 
@@ -15,9 +17,9 @@ This is a monorepo with two independent apps, no root package.json:
 
 ```bash
 bun --watch src/server.ts     # dev server (or: bun dev)
-bun test test/unit             # run all unit tests
-bun test test/unit -t "name"   # run a single test by name pattern
-bun test --coverage
+bun test --isolate test/unit             # run all unit tests
+bun test --isolate test/unit -t "name"   # run a single test by name pattern
+bun test --isolate --coverage
 biome check .                  # lint
 biome check --write .          # lint + autofix
 tsc --noEmit                   # typecheck
@@ -27,16 +29,16 @@ prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-da
                                 # preview pending schema changes against the live DB without migrating
 ```
 
-Env vars are in `backend/.env` (see `.env.example`): `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`/`JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `DOCS_ENABLED`. With `DOCS_ENABLED=true`, Scalar API docs are served at `/docs` (OpenAPI at `/openapi.json`).
+Env vars are in `backend/.env` (see `.env.example`): `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`/`JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `DOCS_ENABLED`. With `DOCS_ENABLED=true`, Scalar API docs are served at `/docs` (OpenAPI at `/docs/openapi.json`).
 
 ### Frontend (`cd frontend`)
 
 ```bash
-npm run dev         # vite dev server
-npm run build        # tsc -b (project references) + vite build — this is the real typecheck, plain `tsc --noEmit` at root checks 0 files
-npm run typecheck    # same caveat — prefer `tsc -b --noEmit` to actually check app + node configs
-npm run lint          # eslint .
-npm run format
+pnpm dev            # vite dev server
+pnpm build           # tsc -b (project references) + vite build — this is the real typecheck, plain `tsc --noEmit` at root checks 0 files
+pnpm typecheck       # same caveat — prefer `tsc -b --noEmit` to actually check app + node configs
+pnpm lint             # biome lint . (formatting stays with prettier)
+pnpm format
 ```
 
 ## Backend architecture

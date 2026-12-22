@@ -453,6 +453,7 @@ function CashFlowChart({
                   onMouseEnter={() => setActiveIndex(index)}
                   onMouseLeave={() => setActiveIndex(null)}
                   role="img"
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: foco abre o tooltip pelo teclado
                   tabIndex={0}
                 >
                   {active && (
